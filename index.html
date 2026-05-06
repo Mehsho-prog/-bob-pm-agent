@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Bob — Data PM Agent</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#FAF7EE;font-family:Georgia,serif;color:#3A3830;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+
+.header{background:#F5EFC0;border-bottom:1px solid #DDD8A0;padding:12px 18px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.avatar{width:32px;height:32px;border-radius:50%;background:#5FAF88;display:flex;align-items:center;justify-content:center;font-size:13px;color:#fff;font-family:system-ui,sans-serif;font-weight:500;flex-shrink:0}
+.agent-name{font-size:14px;font-weight:600;color:#3A3830;font-family:system-ui,sans-serif}
+.agent-sub{font-size:11px;color:#8A8060;font-style:italic}
+.status{display:flex;align-items:center;gap:5px;font-size:11px;color:#7A8070;font-family:system-ui,sans-serif}
+.sdot{width:7px;height:7px;border-radius:50%;background:#5FAF88}
+
+.aff-bar{background:#F0FAF4;border-bottom:1px solid #C8E8D4;padding:9px 18px;display:flex;align-items:center;gap:10px;flex-shrink:0}
+.aff-text{flex:1;font-size:12px;color:#2D6E4A;font-style:italic;line-height:1.4;font-family:Georgia,serif}
+.aff-btn{background:transparent;border:none;font-size:15px;color:#5FAF88;cursor:pointer;flex-shrink:0;padding:0 4px}
+
+.tabs{display:flex;border-bottom:1px solid #E8DFA0;background:#FEFAEE;flex-shrink:0}
+.tab{padding:9px 18px;font-size:13px;font-family:system-ui,sans-serif;color:#9A9180;cursor:pointer;border:none;border-bottom:2px solid transparent;background:transparent;transition:all 0.15s}
+.tab.on{color:#3A3830;border-bottom-color:#5FAF88;font-weight:500}
+
+.panel{display:none;flex:1;overflow:hidden;flex-direction:column}
+.panel.on{display:flex}
+
+/* API key banner */
+.api-banner{background:#FDF3D0;border-bottom:1px solid #EDE38A;padding:8px 18px;display:flex;align-items:center;gap:10px;flex-shrink:0;flex-wrap:wrap}
+.api-banner span{font-size:12px;color:#633806;font-family:system-ui,sans-serif}
+.api-banner input{background:#fff;border:0.5px solid #EDE38A;border-radius:6px;padding:4px 10px;font-size:12px;font-family:system-ui,sans-serif;color:#3A3830;outline:none;width:240px}
+.api-save{background:#633806;color:#FAF7EE;border:none;border-radius:6px;padding:4px 12px;font-size:12px;font-family:system-ui,sans-serif;cursor:pointer}
+
+/* Briefing panel */
+.brief-inner{flex:1;overflow-y:auto;padding:16px}
+.brief-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.brief-title{font-size:14px;font-weight:500;color:#3A3830;font-family:system-ui,sans-serif}
+.brief-sub{font-size:11px;color:#A89E80;font-family:system-ui,sans-serif;font-style:italic}
+.gen-btn{background:#3A3830;color:#FAF7EE;border:none;border-radius:20px;padding:7px 16px;font-size:12px;font-family:system-ui,sans-serif;cursor:pointer}
+.gen-btn:disabled{opacity:0.4;cursor:not-allowed}
+.oneliner{background:#F0FAF4;border:0.5px solid #C8E8D4;border-radius:10px;padding:12px 14px;font-size:13px;color:#2D6E4A;font-style:italic;line-height:1.6;font-family:Georgia,serif;margin-bottom:12px}
+.sec-label{font-size:10px;text-transform:uppercase;letter-spacing:0.07em;color:#A89E80;font-family:system-ui,sans-serif;margin-bottom:6px;margin-top:12px;display:flex;align-items:center;justify-content:space-between}
+.add-item-btn{font-size:11px;color:#5FAF88;background:transparent;border:0.5px solid #C8E8D4;border-radius:20px;padding:2px 9px;cursor:pointer;font-family:system-ui,sans-serif}
+.add-item-btn:hover{background:#F0FAF4}
+.bcard{background:#fff;border:0.5px solid #DDD8B8;border-radius:10px;padding:10px 12px;margin-bottom:5px;display:flex;gap:8px;align-items:flex-start}
+.btag{font-size:10px;font-weight:500;padding:2px 7px;border-radius:20px;white-space:nowrap;flex-shrink:0;margin-top:2px;font-family:system-ui,sans-serif}
+.btext{font-size:12px;color:#3A3830;line-height:1.5;font-family:system-ui,sans-serif;flex:1}
+.bmeta{font-size:11px;color:#A89E80;margin-top:2px;font-family:system-ui,sans-serif}
+.bdel{background:transparent;border:none;color:#A89E80;cursor:pointer;font-size:14px;padding:0 2px;opacity:0.5;flex-shrink:0;line-height:1}
+.bdel:hover{opacity:1}
+.step{font-size:12px;color:#A89E80;font-family:system-ui,sans-serif;display:flex;align-items:center;gap:7px;padding:3px 0}
+.stepdot{width:6px;height:6px;border-radius:50%;background:#5FAF88;flex-shrink:0}
+.idle-msg{text-align:center;padding:2rem 1rem;color:#A89E80;font-size:13px;font-style:italic;font-family:Georgia,serif}
+.err-box{background:#FAECE7;border:0.5px solid #F0997B;border-radius:8px;padding:10px 12px;font-size:12px;color:#712B13;font-family:system-ui,sans-serif;line-height:1.5}
+.last-upd{font-size:11px;color:#A89E80;margin-top:10px;font-family:system-ui,sans-serif}
+
+/* Add item form */
+.add-form{display:flex;gap:6px;margin-top:6px;margin-bottom:8px;flex-wrap:wrap}
+.add-form input{flex:1;min-width:140px;background:#FFFDF0;border:0.5px solid #D8D0A0;border-radius:8px;padding:6px 10px;font-size:12px;font-family:system-ui,sans-serif;color:#3A3830;outline:none}
+.add-form input:focus{border-color:#5FAF88}
+.add-form select{background:#FFFDF0;border:0.5px solid #D8D0A0;border-radius:8px;padding:6px 8px;font-size:12px;font-family:system-ui,sans-serif;color:#3A3830;outline:none;cursor:pointer}
+.add-form button{background:#5FAF88;color:#fff;border:none;border-radius:8px;padding:6px 12px;font-size:12px;font-family:system-ui,sans-serif;cursor:pointer}
+.add-form .cancel-btn{background:transparent;border:0.5px solid #D8D0A0;color:#A89E80;border-radius:8px;padding:6px 10px;font-size:12px;font-family:system-ui,sans-serif;cursor:pointer}
+
+/* Chat panel */
+.quick-bar{background:#FEFAEE;border-bottom:1px solid #E8DFA0;padding:8px 16px;display:flex;gap:6px;overflow-x:auto;flex-shrink:0}
+.quick-bar::-webkit-scrollbar{display:none}
+.qbtn{background:#FBF6DC;border:0.5px solid #E8DFA0;border-radius:20px;padding:4px 12px;font-size:11px;font-family:system-ui,sans-serif;color:#7A7060;cursor:pointer;white-space:nowrap;flex-shrink:0}
+.qbtn:hover{background:#F5EFC0;color:#3A3830}
+
+.messages{flex:1;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column}
+.messages::-webkit-scrollbar{width:3px}
+.messages::-webkit-scrollbar-thumb{background:#D8D0A8;border-radius:2px}
+
+.msg{display:flex;gap:8px;margin-bottom:14px}
+.msg.user{flex-direction:row-reverse}
+.mavatar{width:26px;height:26px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:10px;font-family:system-ui,sans-serif;font-weight:500;margin-top:2px}
+.msg.agent .mavatar{background:#5FAF88;color:#fff}
+.msg.user .mavatar{background:#EDE38A;color:#5A5020}
+.mcol{display:flex;flex-direction:column;max-width:84%}
+.msg.user .mcol{align-items:flex-end}
+.mbubble{padding:10px 13px;border-radius:14px;font-size:13px;line-height:1.6;font-family:system-ui,sans-serif}
+.msg.agent .mbubble{background:#fff;border:0.5px solid #DDD8B8;border-radius:3px 14px 14px 14px;color:#3A3830}
+.msg.user .mbubble{background:#EDE38A;color:#3A3020;border-radius:14px 3px 14px 14px}
+.mtime{font-size:10px;color:#A89E80;font-family:system-ui,sans-serif;margin-top:3px;padding:0 3px}
+.msg.user .mtime{text-align:right}
+
+.typing-wrap{display:flex;gap:8px;margin-bottom:14px}
+.typing{display:flex;gap:4px;padding:10px 14px;background:#fff;border:0.5px solid #DDD8B8;border-radius:3px 14px 14px 14px}
+.typing span{width:5px;height:5px;border-radius:50%;background:#A8C890;animation:bonce 1.2s infinite}
+.typing span:nth-child(2){animation-delay:.2s}
+.typing span:nth-child(3){animation-delay:.4s}
+@keyframes bonce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-5px)}}
+
+.input-bar{background:#FEFAEE;border-top:1px solid #E0D8A8;padding:10px 14px;display:flex;gap:8px;align-items:flex-end;flex-shrink:0}
+.input-wrap{flex:1;background:#FFFDF0;border:1px solid #D8D0A0;border-radius:20px;padding:7px 14px;display:flex;align-items:center}
+.input-wrap:focus-within{border-color:#5FAF88}
+textarea{flex:1;background:transparent;border:none;outline:none;font-family:system-ui,sans-serif;font-size:13px;color:#3A3830;resize:none;max-height:100px;line-height:1.5}
+textarea::placeholder{color:#A89E80}
+.send-btn{width:34px;height:34px;border-radius:50%;background:#5FAF88;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.send-btn:disabled{opacity:0.35;cursor:not-allowed}
+.send-btn svg{width:14px;height:14px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div style="display:flex;align-items:center;gap:10px">
+    <div class="avatar">B</div>
+    <div>
+      <div class="agent-name">Bob <span style="font-weight:400;font-size:11px;color:#8A8060;font-style:italic">(not the builder!)</span></div>
+      <div class="agent-sub">Your lead data PM assistant</div>
+    </div>
+  </div>
+  <div class="status"><div class="sdot" id="sdot"></div><span id="slabel">Ready</span></div>
+</div>
+
+<div class="aff-bar">
+  <div class="aff-text" id="aff-text"></div>
+  <button class="aff-btn" onclick="nextAff()" title="New affirmation">↻</button>
+</div>
+
+<div class="api-banner" id="api-banner">
+  <span>Enter your Anthropic API key to activate Bob</span>
+  <input type="password" id="api-inp" placeholder="sk-ant-..." />
+  <button class="api-save" onclick="saveKey()">Save</button>
+</div>
+
+<div class="tabs">
+  <button class="tab on" onclick="switchTab('brief',this)">Daily briefing</button>
+  <button class="tab" onclick="switchTab('chat',this)">Chat with Bob</button>
+</div>
+
+<!-- Briefing panel -->
+<div class="panel on" id="panel-brief">
+  <div class="brief-inner" id="brief-inner">
+    <div class="brief-top">
+      <div><div class="brief-title">Daily briefing</div><div class="brief-sub">Live from Jira &amp; Slack · or add manually below</div></div>
+      <button class="gen-btn" id="gen-btn" onclick="runBriefing()">Generate ↗</button>
+    </div>
+    <div id="brief-body"></div>
+    <div id="manual-sections"></div>
+  </div>
+</div>
+
+<!-- Chat panel -->
+<div class="panel" id="panel-chat" style="flex-direction:column">
+  <div class="quick-bar">
+    <button class="qbtn" onclick="qs('What should I focus on today as lead data PM?')">What to focus on</button>
+    <button class="qbtn" onclick="qs('What data initiatives are currently blocked?')">Blockers</button>
+    <button class="qbtn" onclick="qs('Draft a stakeholder update on my current data platform work')">Draft update</button>
+    <button class="qbtn" onclick="qs('What decisions am I waiting on from stakeholders?')">Pending decisions</button>
+    <button class="qbtn" onclick="qs('Help me prioritise my backlog this sprint')">Prioritise backlog</button>
+  </div>
+  <div class="messages" id="messages"></div>
+  <div class="input-bar">
+    <div class="input-wrap">
+      <textarea id="inp" placeholder="Ask Bob anything..." rows="1" onkeydown="onKey(event)" oninput="resize(this)"></textarea>
+    </div>
+    <button class="send-btn" id="send-btn" onclick="send()">
+      <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+    </button>
+  </div>
+</div>
+
+<script>
+var AFF = [
+  "You bring clarity to complexity — that's your superpower.",
+  "Every hard conversation you have today makes the data better tomorrow.",
+  "You don't just manage data products. You shape how your company thinks.",
+  "Your instincts are sharper than you give yourself credit for.",
+  "The best data PMs ask the best questions. That's you.",
+  "You are the bridge between messy data and confident decisions.",
+  "Stakeholders trust you because you've earned it. Keep going.",
+  "One good prioritisation call today can unblock weeks of work.",
+  "You are building infrastructure that will outlast any single sprint.",
+  "Complexity is your comfort zone. Most people run from what you run towards.",
+  "Your team moves faster because of the clarity you create.",
+  "Being a lead data PM is hard. You make it look easier than it is.",
+];
+
+var SECTIONS = [
+  { id:'focus',    label:'What to focus on',  tagBg:'#EEEDFE', tagFg:'#3C3489', tag:'Focus'    },
+  { id:'todo',     label:'To-do',             tagBg:'#E1F5EE', tagFg:'#085041', tag:'To-do'    },
+  { id:'blockers', label:'Blockers',           tagBg:'#FAECE7', tagFg:'#712B13', tag:'Blocker'  },
+  { id:'attention',label:'Needs attention',   tagBg:'#FDF3D0', tagFg:'#633806', tag:'Attention'},
+  { id:'decisions',label:'Pending decisions', tagBg:'#E6F1FB', tagFg:'#0C447C', tag:'Decision' },
+  { id:'notes',    label:'Notes & context',   tagBg:'#F1EFE8', tagFg:'#444441', tag:'Note'     },
+];
+
+var manualItems = {};
+SECTIONS.forEach(function(s){ manualItems[s.id] = JSON.parse(localStorage.getItem('bob_'+s.id)||'[]'); });
+var openForms = {};
+var chatHistory = [];
+var chatLoading = false;
+var apiKey = localStorage.getItem('bob_api_key') || '';
+var affI = Math.floor(Math.random() * AFF.length);
+
+var SYSTEM = "You are Bob, a sharp and concise AI assistant for a Lead Data Product Manager on a data platform team. You understand data pipelines, data quality, stakeholder management, OKRs, and roadmaps. Be action-oriented, lead with the most important point, and suggest 1-2 next actions when relevant. Never pad responses.";
+
+function saveKey(){
+  var k = document.getElementById('api-inp').value.trim();
+  if(!k) return;
+  apiKey = k;
+  localStorage.setItem('bob_api_key', k);
+  document.getElementById('api-banner').style.display = 'none';
+  document.getElementById('sdot').style.background = '#5FAF88';
+  document.getElementById('slabel').textContent = 'Connected';
+}
+
+function nextAff(){ affI=(affI+1)%AFF.length; document.getElementById('aff-text').textContent=AFF[affI]; }
+
+function switchTab(name,el){
+  document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('on');});
+  document.querySelectorAll('.panel').forEach(function(p){p.classList.remove('on');});
+  el.classList.add('on');
+  document.getElementById('panel-'+name).classList.add('on');
+}
+
+function now(){ return new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}); }
+
+function saveItems(secId){ localStorage.setItem('bob_'+secId, JSON.stringify(manualItems[secId])); }
+
+function renderManualSections(){
+  var el = document.getElementById('manual-sections');
+  el.innerHTML = SECTIONS.map(function(s){
+    var items = manualItems[s.id];
+    var cards = items.map(function(it,i){
+      return '<div class="bcard">'+
+        '<span class="btag" style="background:'+s.tagBg+';color:'+s.tagFg+'">'+s.tag+'</span>'+
+        '<div style="flex:1"><div class="btext">'+escHtml(it.text)+'</div>'+(it.meta?'<div class="bmeta">'+escHtml(it.meta)+'</div>':'')+'</div>'+
+        '<button class="bdel" onclick="delItem(\''+s.id+'\','+i+')">×</button>'+
+        '</div>';
+    }).join('');
+
+    var formHtml = openForms[s.id] ? (
+      '<div class="add-form">'+
+        '<input id="inp-text-'+s.id+'" placeholder="'+s.label+'..." onkeydown="formKey(event,\''+s.id+'\')" />'+
+        '<input id="inp-meta-'+s.id+'" placeholder="Note / context (optional)" />'+
+        '<button onclick="addItem(\''+s.id+'\')">Add</button>'+
+        '<button class="cancel-btn" onclick="toggleForm(\''+s.id+'\')">Cancel</button>'+
+      '</div>'
+    ) : '';
+
+    return '<div style="margin-bottom:4px">'+
+      '<div class="sec-label">'+s.label+
+        '<button class="add-item-btn" onclick="toggleForm(\''+s.id+'\')">'+
+          (openForms[s.id] ? 'Cancel' : '+ Add')+
+        '</button>'+
+      '</div>'+
+      formHtml+
+      (cards || '<div style="font-size:12px;color:#C8C0A0;font-family:system-ui,sans-serif;padding:4px 0 8px;font-style:italic">Nothing here yet</div>')+
+    '</div>';
+  }).join('');
+}
+
+function toggleForm(secId){
+  openForms[secId] = !openForms[secId];
+  renderManualSections();
+  if(openForms[secId]){
+    var el = document.getElementById('inp-text-'+secId);
+    if(el) el.focus();
+  }
+}
+
+function formKey(e,secId){ if(e.key==='Enter') addItem(secId); }
+
+function addItem(secId){
+  var textEl = document.getElementById('inp-text-'+secId);
+  var metaEl = document.getElementById('inp-meta-'+secId);
+  var text = textEl ? textEl.value.trim() : '';
+  if(!text) return;
+  manualItems[secId].push({ text:text, meta: metaEl ? metaEl.value.trim() : '' });
+  saveItems(secId);
+  openForms[secId] = false;
+  renderManualSections();
+}
+
+function delItem(secId, idx){
+  manualItems[secId].splice(idx,1);
+  saveItems(secId);
+  renderManualSections();
+}
+
+function escHtml(t){ return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function fmt(t){
+  t=t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  t=t.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');
+  t=t.replace(/^#{1,3}\s+(.+)$/gm,'<div style="font-weight:500;margin:7px 0 3px;color:#3A3830">$1</div>');
+  t=t.replace(/^[-•]\s+(.+)$/gm,'<div style="padding:2px 0 2px 10px;border-left:2px solid #5FAF88;margin:3px 0;color:#7A7060">$1</div>');
+  t=t.replace(/_(.+?)_/g,'<em>$1</em>');
+  t=t.replace(/\n\n/g,'<br><br>').replace(/\n/g,'<br>');
+  return t;
+}
+
+function addMsg(role,text){
+  var msgs=document.getElementById('messages');
+  var d=document.createElement('div');
+  d.className='msg '+(role==='user'?'user':'agent');
+  d.innerHTML='<div class="mavatar">'+(role==='user'?'You':'B')+'</div>'+
+    '<div class="mcol"><div class="mbubble">'+fmt(text)+'</div><div class="mtime">'+now()+'</div></div>';
+  msgs.appendChild(d); msgs.scrollTop=msgs.scrollHeight;
+}
+
+function showTyping(){
+  var msgs=document.getElementById('messages');
+  var d=document.createElement('div'); d.className='typing-wrap'; d.id='typing-el';
+  d.innerHTML='<div class="mavatar" style="background:#5FAF88;color:#fff;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-family:system-ui,sans-serif;font-weight:500">B</div><div class="typing"><span></span><span></span><span></span></div>';
+  msgs.appendChild(d); msgs.scrollTop=msgs.scrollHeight;
+}
+function removeTyping(){ var t=document.getElementById('typing-el'); if(t) t.remove(); }
+
+function resize(el){ el.style.height='auto'; el.style.height=Math.min(el.scrollHeight,100)+'px'; }
+function onKey(e){ if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();} }
+function qs(t){ document.getElementById('inp').value=t; send(); }
+
+async function send(){
+  if(chatLoading) return;
+  if(!apiKey){ addMsg('agent','Please enter your Anthropic API key in the banner at the top to activate Bob.'); return; }
+  var inp=document.getElementById('inp');
+  var text=inp.value.trim(); if(!text) return;
+  inp.value=''; inp.style.height='auto';
+  chatLoading=true; document.getElementById('send-btn').disabled=true;
+  addMsg('user',text);
+  chatHistory.push({role:'user',content:text});
+  showTyping();
+  try {
+    var r=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1200,system:SYSTEM,messages:chatHistory})
+    });
+    var d=await r.json(); removeTyping();
+    var reply=(d.content||[]).filter(function(b){return b.type==='text';}).map(function(b){return b.text;}).join('');
+    if(!reply&&d.error) reply='Error: '+(d.error.message||'Something went wrong. Check your API key.');
+    if(!reply) reply='Try again.';
+    addMsg('agent',reply);
+    chatHistory.push({role:'assistant',content:reply});
+    if(chatHistory.length>20) chatHistory=chatHistory.slice(-20);
+  } catch(e){ removeTyping(); addMsg('agent','Connection error — check your API key and try again.'); }
+  chatLoading=false; document.getElementById('send-btn').disabled=false;
+  document.getElementById('inp').focus();
+}
+
+async function runBriefing(){
+  if(!apiKey){
+    document.getElementById('brief-body').innerHTML='<div class="err-box">Please enter your Anthropic API key in the banner above first.</div>';
+    return;
+  }
+  var btn=document.getElementById('gen-btn');
+  btn.disabled=true; btn.textContent='Fetching...';
+  document.getElementById('brief-body').innerHTML=
+    '<div style="display:flex;flex-direction:column;gap:6px;padding:4px 0">'+
+    ['Connecting to Jira...','Connecting to Slack...','Synthesising briefing...'].map(function(m){
+      return '<div class="step"><div class="stepdot"></div>'+m+'</div>';}).join('')+'</div>';
+  try {
+    var headers={'Content-Type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01'};
+
+    var jiraRes=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',headers:headers,
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:800,
+        system:'Use the Atlassian MCP to fetch Jira issues assigned to the current user that are not done. Return ONLY a JSON array (no markdown, no preamble) of objects: {key,summary,status,priority}. Max 15.',
+        messages:[{role:'user',content:'Get my open Jira issues.'}],
+        mcp_servers:[{type:'url',url:'https://mcp.atlassian.com/v1/mcp',name:'atlassian'}]})
+    });
+    var jiraData=await jiraRes.json();
+
+    var slackRes=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',headers:headers,
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:800,
+        system:'Use the Slack MCP to fetch recent messages mentioning the current user or sent to them in the last 48 hours. Return ONLY a JSON array (no markdown, no preamble) of objects: {channel,sender,text}. Max 10.',
+        messages:[{role:'user',content:'Get my recent Slack mentions and DMs.'}],
+        mcp_servers:[{type:'url',url:'https://mcp.slack.com/mcp',name:'slack'}]})
+    });
+    var slackData=await slackRes.json();
+
+    function extract(d){
+      var blocks=d.content||[];
+      for(var i=0;i<blocks.length;i++){
+        if(blocks[i].type==='text'){
+          try{ return JSON.parse(blocks[i].text.replace(/```json|```/g,'').trim()); }catch(e){}
+        }
+      }
+      return [];
+    }
+    var jira=extract(jiraData); var slack=extract(slackData);
+
+    var synthRes=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',headers:headers,
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1200,
+        system:'You are a senior data PM assistant. Given Jira issues and Slack messages, produce a daily briefing. Return ONLY a JSON object (no markdown) with: oneliner (string), todos (array of {tag,text,meta}), attention (array of {tag,text,meta}), notes (array of {tag,text,meta}).',
+        messages:[{role:'user',content:'Jira: '+JSON.stringify(jira)+'\n\nSlack: '+JSON.stringify(slack)}]})
+    });
+    var synthData=await synthRes.json();
+    var synthText=(synthData.content||[]).filter(function(b){return b.type==='text';}).map(function(b){return b.text;}).join('');
+    var result=JSON.parse(synthText.replace(/```json|```/g,'').trim());
+
+    var tc={todo:'#E1F5EE|#085041',attention:'#FAECE7|#712B13',note:'#F1EFE8|#444441'};
+    function sec(label,items,type){
+      if(!items||!items.length) return '';
+      var cols=tc[type].split('|');
+      return '<div class="sec-label">'+label+'</div>'+
+        items.map(function(it){
+          return '<div class="bcard">'+
+            '<span class="btag" style="background:'+cols[0]+';color:'+cols[1]+'">'+it.tag+'</span>'+
+            '<div><div class="btext">'+escHtml(it.text)+'</div>'+(it.meta?'<div class="bmeta">'+escHtml(it.meta)+'</div>':'')+'</div></div>';
+        }).join('');
+    }
+    var html='';
+    if(result.oneliner) html+='<div class="oneliner">'+escHtml(result.oneliner)+'</div>';
+    html+=sec('To-do',result.todos,'todo');
+    html+=sec('Needs attention',result.attention,'attention');
+    html+=sec('Notes & context',result.notes,'note');
+    html+='<div class="last-upd">Last updated '+now()+'</div>';
+    document.getElementById('brief-body').innerHTML=html;
+    btn.textContent='Refresh ↗';
+  } catch(e){
+    document.getElementById('brief-body').innerHTML='<div class="err-box">Could not fetch live data. Check your API key and make sure Jira and Slack MCP connections are authorised, then try again.</div>';
+    btn.textContent='Retry ↗';
+  }
+  btn.disabled=false;
+}
+
+function init(){
+  document.getElementById('aff-text').textContent=AFF[affI];
+  if(apiKey){
+    document.getElementById('api-banner').style.display='none';
+    document.getElementById('sdot').style.background='#5FAF88';
+    document.getElementById('slabel').textContent='Connected';
+  }
+  document.getElementById('brief-body').innerHTML='<div class="idle-msg">Hit Generate to pull your live Jira &amp; Slack briefing</div>';
+  renderManualSections();
+  var h=new Date().getHours();
+  var g=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
+  addMsg('agent',g+'. I\'m **Bob** — your Data PM Agent (not the builder).\n\nSwitch to the **Daily briefing** tab to see your live summary and add manual items. Ask me anything here.');
+}
+
+init();
+</script>
+</body>
+</html>
